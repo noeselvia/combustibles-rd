@@ -678,5 +678,90 @@
    "25": 845.02,
    "15": 507.01
   }
+ },
+ {
+  "start": "2026-11-28",
+  "end": "2026-12-04",
+  "tasa_aviso": 60.21,
+  "fuels": {
+   "gasolina_premium": {
+    "paridad": 210.7,
+    "impuesto_112_00": 71.85,
+    "impuesto_495_06": 33.71,
+    "margen_distribuidor": 16.59,
+    "margen_detallista": 28.07,
+    "transporte": 6.68,
+    "precio_sin_subsidio": 367.6,
+    "subsidio": 5.5,
+    "precio": 362.1,
+    "variacion": 0.0
+   },
+   "gasolina_regular": {
+    "paridad": 178.99,
+    "impuesto_112_00": 63.83,
+    "impuesto_495_06": 28.64,
+    "margen_distribuidor": 16.59,
+    "margen_detallista": 27.67,
+    "transporte": 6.68,
+    "precio_sin_subsidio": 322.4,
+    "subsidio": 4.9,
+    "precio": 317.5,
+    "variacion": 0.0
+   },
+   "gasoil_regular": {
+    "paridad": 173.04,
+    "impuesto_112_00": 28.06,
+    "impuesto_495_06": 27.69,
+    "margen_distribuidor": 14.28,
+    "margen_detallista": 24.35,
+    "transporte": 6.68,
+    "precio_sin_subsidio": 274.1,
+    "subsidio": 3.3,
+    "precio": 270.8,
+    "variacion": 0.0
+   },
+   "gasoil_optimo": {
+    "paridad": 211.24,
+    "impuesto_112_00": 34.53,
+    "impuesto_495_06": 33.8,
+    "margen_distribuidor": 14.52,
+    "margen_detallista": 25.03,
+    "transporte": 6.68,
+    "precio_sin_subsidio": 325.8,
+    "subsidio": 3.7,
+    "precio": 322.1,
+    "variacion": 0.0
+   },
+   "kerosene": {
+    "paridad": 230.02,
+    "impuesto_112_00": 17.99,
+    "impuesto_495_06": 36.8,
+    "margen_distribuidor": 9.1,
+    "margen_detallista": 17.01,
+    "transporte": 6.68,
+    "precio_sin_subsidio": 317.6,
+    "subsidio": 4.7,
+    "precio": 312.9,
+    "variacion": -29.6
+   },
+   "glp": {
+    "paridad": 83.71,
+    "impuesto_112_00": 0.0,
+    "impuesto_495_06": 13.4,
+    "margen_distribuidor": 11.71,
+    "margen_detallista": 19.7,
+    "transporte": 6.68,
+    "precio_sin_subsidio": 135.2,
+    "subsidio": 0.0,
+    "precio": 135.2,
+    "variacion": 0.0
+   }
+  },
+  "cilindros_glp": {
+   "100": 3380.09,
+   "50": 1690.05,
+   "25": 845.02,
+   "15": 507.01
+  }
  }
 ]
