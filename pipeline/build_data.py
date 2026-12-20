@@ -276,6 +276,23 @@ def load_stations() -> list[dict]:
     return [{"provincia": p, **{k: int(v) for k, v in row.items()}} for p, row in g.iterrows()]
 
 
+# ---------------------------------------------------------------- respaldo
+
+def previous_data() -> dict:
+    """El fuel.json de la corrida anterior (el que está en el repo), o {} si no hay."""
+    try:
+        return json.loads(OUT.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def previous_series(prev: dict, key: str, weeks: list[str]) -> list:
+    """Valores anteriores de una serie por semana; las semanas nuevas quedan vacías."""
+    old = prev.get("series", {})
+    by_week = dict(zip(old.get("semana", []), old.get(key, [])))
+    return [by_week.get(w) for w in weeks]
+
+
 # ---------------------------------------------------------------- unión
 
 def build() -> dict:
@@ -298,17 +315,31 @@ def build() -> dict:
     starts = pd.to_datetime(pd.Series(weeks))
 
     print("Descargando WTI, gasolina EE. UU. y tasa BCRD…")
-    wti = load_fred(URL_WTI, "wti.csv")
-    usgas = load_fred(URL_USGAS, "usgas.csv")
-    fx = load_fx()
+    # Son contexto para los gráficos, no los precios: si una fuente falla (FRED a veces
+    # responde 403 a los servidores de GitHub), se reusan los valores de la última
+    # corrida buena en vez de dejar la semana sin publicar.
+    prev = previous_data()
+    market = {}
+    for key, loader in (("wti_usd", lambda: load_fred(URL_WTI, "wti.csv")),
+                        ("gasolina_eeuu_usd", lambda: load_fred(URL_USGAS, "usgas.csv")),
+                        ("tasa", load_fx)):
+        try:
+            market[key] = weekly_mean(loader(), starts)
+        except Exception as e:
+            print(f"  ! {key}: {e}; se reusan los valores anteriores", file=sys.stderr)
+            market[key] = previous_series(prev, key, weeks)
 
     series = {"semana": weeks, **{k: [rows[w][k] for w in weeks] for k in FUELS.values()},
-              "wti_usd": weekly_mean(wti, starts), "tasa": weekly_mean(fx, starts),
-              "gasolina_eeuu_usd": weekly_mean(usgas, starts)}
+              "wti_usd": market["wti_usd"], "tasa": market["tasa"],
+              "gasolina_eeuu_usd": market["gasolina_eeuu_usd"]}
 
     latest = avisos[-1] if avisos else None
     print("Contando estaciones registradas…")
-    stations = load_stations()
+    try:
+        stations = load_stations()
+    except Exception as e:
+        print(f"  ! estaciones: {e}; se reusa el conteo anterior", file=sys.stderr)
+        stations = prev.get("estaciones", [])
 
     return {
         "generado": datetime.now(timezone.utc).isoformat(timespec="minutes"),
