@@ -157,19 +157,42 @@ def to_num(tok: str) -> float:
     return -v if neg else v
 
 
-def parse_aviso(pdf: bytes) -> dict:
+MES_RE = "|".join(MESES)
+
+
+def parse_period(flat: str, name: str = "") -> date:
+    """Sábado en que empieza la semana del aviso.
+
+    El texto dice "del sábado diez (10) al día viernes dieciséis (16) de octubre de ... (2026)";
+    si cruza de mes, "del sábado treinta y uno (31) de octubre al día viernes ...", y si cruza
+    de año puede traer el año también tras el sábado. Se lee por partes para tolerar esas
+    variantes, y si aun así no se encuentra, se usa el nombre del PDF (…CORTE-26-DIC-2026-…).
+    """
+    m = re.search(rf"s[áa]bado[^()]*\((\d{{1,2}})\)(.*?)\bviernes[^()]*\((\d{{1,2}})\)\s*(?:de\s+)?({MES_RE})\b(.*?)\((\d{{4}})\)",
+                  flat, re.I | re.S)
+    if m:
+        d0, d1, year = int(m.group(1)), int(m.group(3)), int(m.group(6))
+        m1 = MESES[m.group(4).lower()]
+        between = re.search(rf"\b({MES_RE})\b", m.group(2), re.I)
+        m0 = MESES[between.group(1).lower()] if between else m1
+        try:
+            start = date(year - (1 if m0 > m1 else 0), m0, d0)
+            if start.weekday() == 5:
+                return start
+        except ValueError:
+            pass
+    f = re.search(r"CORTE-(\d{1,2})-([A-Z]{3,4})-(?:DE-)?(\d{4})", name.upper())
+    if f and f.group(2) in MESES_CORTOS:
+        start = date(int(f.group(3)), MESES_CORTOS[f.group(2)], int(f.group(1)))
+        if start.weekday() == 5:
+            return start
+    raise ValueError("no se encontró el período del aviso")
+
+
+def parse_aviso(pdf: bytes, name: str = "") -> dict:
     text = PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
     flat = re.sub(r"\s+", " ", text)
-
-    # "del sábado diez (10) al día viernes dieciséis (16) de octubre de ... (2026)"
-    # o, si cruza de mes, "del sábado treinta y uno (31) de octubre al día viernes ..."
-    m = re.search(r"s[áa]bado [^(]*\((\d+)\)(?: de ([a-z]+))? al d[íi]a viernes [^(]*\((\d+)\) de ([a-z]+) de [^(]*\((\d{4})\)", flat, re.I)
-    if not m:
-        raise ValueError("no se encontró el período del aviso")
-    d0, d1, year = int(m.group(1)), int(m.group(3)), int(m.group(5))
-    m1 = MESES[m.group(4).lower()]
-    m0 = MESES[m.group(2).lower()] if m.group(2) else m1
-    start = date(year - (1 if m0 > m1 else 0), m0, d0)
+    start = parse_period(flat, name)
 
     fuels = {}
     for line in text.splitlines():
@@ -212,7 +235,7 @@ def load_avisos() -> list[dict]:
     avisos = []
     for url in urls:
         try:
-            avisos.append(parse_aviso(fetch(url, Path(url).name)))
+            avisos.append(parse_aviso(fetch(url, Path(url).name), Path(url).name))
         except Exception as e:  # un PDF con formato distinto no debe tumbar el pipeline
             print(f"  ! {Path(url).name}: {e}", file=sys.stderr)
     # Archivo local de avisos ya procesados, para no perder semanas que salen de la página
